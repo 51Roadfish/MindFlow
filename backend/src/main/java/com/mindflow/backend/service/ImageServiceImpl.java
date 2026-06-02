@@ -52,7 +52,7 @@ public class ImageServiceImpl implements ImageService {
             if (originalName != null && originalName.contains(".")) {
                 ext = originalName.substring(originalName.lastIndexOf("."));
             }
-            String newFilename = UUID.randomUUID().toString() + ext;
+            String newFilename = UUID.randomUUID() + ext;
 
             LocalDate now = java.time.LocalDate.now();
             String relativeDir = userId + "/" + now.getYear() + "/" + String.format("%02d", now.getMonthValue());
