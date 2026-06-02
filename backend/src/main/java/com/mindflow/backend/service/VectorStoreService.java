@@ -4,9 +4,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -14,11 +14,13 @@ import java.util.List;
 public class VectorStoreService {
 
     private final VectorStore vectorStore;
+    private final JdbcTemplate pgJdbcTemplate;
 
     public List<Document>similaritySearch(Long userId, String query, int topK) {
         return vectorStore.similaritySearch(
                 SearchRequest.query(query)
                         .withTopK(topK)
+                        .withSimilarityThreshold(0.4)
                         .withFilterExpression("userId == '" + userId + "'")
         );
     }
@@ -27,8 +29,10 @@ public class VectorStoreService {
         vectorStore.add(documents);
     }
 
-    // 直接根据过滤条件删除，不会发空字符串给 Embedding API
     public void deleteByNoteId(Long noteId) {
-        vectorStore.delete(Collections.singletonList("noteId == '" + noteId + "'"));
+        pgJdbcTemplate.update(
+                "DELETE FROM vector_store WHERE metadata->>'noteId' = ?",
+                String.valueOf(noteId)
+        );
     }
 }

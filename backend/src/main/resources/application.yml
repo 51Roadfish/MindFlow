@@ -27,7 +27,12 @@ spring:
           model: gpt-3.5-turbo
       embedding:
         options:
-          model: text-embedding-ada-002
+          model: BAAI/bge-large-zh-v1.5
+      vision:
+        api-key: ${OPENAI_VL_API_KEY:your_vl_api_key}
+        base-url: https://api.siliconflow.cn
+        options:
+          model: Qwen/Qwen3-VL-8B-Instruct
     vectorstore:
       pgvector:
         index-type: HNSW

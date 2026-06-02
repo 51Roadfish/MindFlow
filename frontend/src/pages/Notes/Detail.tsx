@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Input, Button, Space, message, Select } from 'antd';
-import { PlusOutlined, EyeOutlined, EyeInvisibleOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeOutlined, EyeInvisibleOutlined, PictureOutlined } from '@ant-design/icons';
+import ImageUpload from '../../components/ImageUpload';
 import { useParams, useNavigate } from 'react-router-dom';
 import SimpleMdeReact from 'react-simplemde-editor';
 import ReactMarkdown from 'react-markdown';
@@ -16,6 +17,7 @@ export default function NoteDetail({ isNew = false }: { isNew?: boolean }) {
   const [tags, setTags] = useState<string[]>([]);
   const [allTags, setAllTags] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [imageIds, setImageIds] = useState<number[]>([]);
   const [previewMode, setPreviewMode] = useState(!isNew);
 
   const editorOptions = useMemo(() => ({
@@ -25,6 +27,12 @@ export default function NoteDetail({ isNew = false }: { isNew?: boolean }) {
 
   const handleContentChange = useCallback((value: string) => {
     setContent(value);
+  }, []);
+
+  const handleImageUploaded = useCallback((imageId: number, url: string, filename: string) => {
+    setImageIds(prev => [...prev, imageId]);
+    const mdImage = `![${filename}](${url})`;
+    setContent(prev => prev + '\n' + mdImage + '\n');
   }, []);
 
   useEffect(() => {
@@ -48,7 +56,7 @@ export default function NoteDetail({ isNew = false }: { isNew?: boolean }) {
     setSaving(true);
     try {
       if (isNew) {
-        await request.post('/notes', { title, content, notebookId: 1, tags });
+        await request.post('/notes', { title, content, notebookId: 1, tags, imageIds });
         message.success('创建成功');
         navigate('/notes');
       } else {
@@ -88,6 +96,11 @@ export default function NoteDetail({ isNew = false }: { isNew?: boolean }) {
         >
           {previewMode ? '编辑' : '预览'}
         </Button>
+        <ImageUpload noteId={id ? Number(id) : undefined} onUploaded={handleImageUploaded}>
+          <Button size="large" icon={<PictureOutlined />}>
+            图片
+          </Button>
+        </ImageUpload>
         <Button size="large" type="primary" onClick={handleSave} loading={saving}>
           保存
         </Button>

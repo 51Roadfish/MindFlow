@@ -5,7 +5,7 @@ import com.mindflow.backend.dto.request.AIWriteRequest;
 import com.mindflow.backend.repository.UserRepository;
 import com.mindflow.backend.service.AIChatService;
 import com.mindflow.backend.service.AIWriteService;
-import com.mindflow.backend.service.VectorStoreService;
+import com.mindflow.backend.service.SearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +22,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class AIController {
 
-    private final VectorStoreService vectorStoreService;
+    private final SearchService searchService;
     private final AIChatService aiChatService;
     private final AIWriteService aiWriteService;
     private final UserRepository userRepository;
@@ -39,7 +39,7 @@ public class AIController {
                                     Authentication authentication) {
         Long userId = getUserId(authentication);
         return ResponseEntity.ok(
-                vectorStoreService.similaritySearch(userId, request.get("query"), 10));
+                searchService.search(userId, request.get("query"), 10));
     }
 
     @PostMapping("/chat")

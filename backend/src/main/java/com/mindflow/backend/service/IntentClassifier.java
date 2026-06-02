@@ -22,23 +22,29 @@ public class IntentClassifier {
 
     @PostConstruct
     public void init() {
-        List<IntentTemplates.IntentTemplate> templates = IntentTemplates.ALL;
-        templateIntents = new ArrayList<>(templates.size());
-        List<String> texts = new ArrayList<>(templates.size());
-        for (IntentTemplates.IntentTemplate t : templates) {
-            templateIntents.add(t.intent());
-            texts.add(t.text());
-        }
+        try {
+            List<IntentTemplates.IntentTemplate> templates = IntentTemplates.ALL;
+            templateIntents = new ArrayList<>(templates.size());
+            List<String> texts = new ArrayList<>(templates.size());
+            for (IntentTemplates.IntentTemplate t : templates) {
+                templateIntents.add(t.intent());
+                texts.add(t.text());
+            }
 
-        // API batch limit is 32, split into chunks
-        templateEmbeddings = new ArrayList<>();
-        int batchSize = 32;
-        for (int i = 0; i < texts.size(); i += batchSize) {
-            templateEmbeddings.addAll(embeddingModel.embed(texts.subList(i, Math.min(i + batchSize, texts.size()))));
-        }
+            // API batch limit is 32, split into chunks
+            templateEmbeddings = new ArrayList<>();
+            int batchSize = 32;
+            for (int i = 0; i < texts.size(); i += batchSize) {
+                templateEmbeddings.addAll(embeddingModel.embed(texts.subList(i, Math.min(i + batchSize, texts.size()))));
+            }
 
-        log.info("IntentClassifier initialized with {} templates, dimension={}",
-                templateEmbeddings.size(), templateEmbeddings.isEmpty() ? 0 : templateEmbeddings.get(0).length);
+            log.info("IntentClassifier initialized with {} templates, dimension={}",
+                    templateEmbeddings.size(), templateEmbeddings.isEmpty() ? 0 : templateEmbeddings.get(0).length);
+        } catch (Exception e) {
+            log.warn("IntentClassifier init failed (Embedding API unavailable): {}. Will use fallback (all queries → CHAT).", e.getMessage());
+            templateEmbeddings = List.of();
+            templateIntents = List.of();
+        }
     }
 
     public IntentResult classify(String userMessage) {
