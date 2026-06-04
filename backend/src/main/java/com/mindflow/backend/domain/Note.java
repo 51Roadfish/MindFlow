@@ -6,6 +6,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -43,6 +44,10 @@ public class Note {
 
     @Column(name = "is_archived", columnDefinition = "boolean default false")
     private Boolean isArchived = false;
+
+    @OneToMany(fetch = FetchType.LAZY)
+    @JoinColumn(name = "note_id", insertable = false, updatable = false)
+    private List<Image> images = new ArrayList<>();
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;

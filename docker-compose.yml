@@ -107,6 +107,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
       # AI Chat — 硅基流动 Qwen2.5-7B (快速)
+      SPRING_AI_OPENAI_API_KEY: ${OPENAI_CHAT_API_KEY}
       SPRING_AI_OPENAI_CHAT_API_KEY: ${OPENAI_CHAT_API_KEY}
       SPRING_AI_OPENAI_CHAT_BASE_URL: https://api.siliconflow.cn
       SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL: Qwen/Qwen2.5-7B-Instruct
@@ -114,8 +115,17 @@ services:
       SPRING_AI_OPENAI_EMBEDDING_API_KEY: ${OPENAI_EMBEDDING_API_KEY}
       SPRING_AI_OPENAI_EMBEDDING_BASE_URL: https://api.siliconflow.cn
       SPRING_AI_OPENAI_EMBEDDING_OPTIONS_MODEL: BAAI/bge-large-zh-v1.5
+      # AI Vision — SiliconFlow Qwen2.5-VL-7B-Instruct
+      SPRING_AI_OPENAI_VISION_API_KEY: ${OPENAI_VL_API_KEY}
+      SPRING_AI_OPENAI_VISION_BASE_URL: https://api.siliconflow.cn
+      SPRING_AI_OPENAI_VISION_OPTIONS_MODEL: Qwen/Qwen3-VL-8B-Instruct
+      # Remote debug
+      JAVA_TOOL_OPTIONS: "-agentlib:jdwp=transport=dt_socket,address=*:5005,server=y,suspend=n"
     ports:
       - "8081:8080"
+      - "5005:5005"
+    volumes:
+      - ./uploads:/app/uploads
 
   frontend:
     build:

@@ -27,5 +27,8 @@ backend/src/main/resources/application.yml
 # Dependencies
 node_modules/
 
+# Worktrees
+.worktrees/
+
 # Docker
 *.jar

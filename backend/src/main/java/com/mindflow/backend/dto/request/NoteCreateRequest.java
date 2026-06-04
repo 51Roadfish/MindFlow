@@ -21,4 +21,5 @@ public class NoteCreateRequest {
     @Schema(description = "所属笔记本ID", example = "1")
     private Long notebookId;
     private List<String> tags;
+    private List<Long> imageIds;
 }

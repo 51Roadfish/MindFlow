@@ -43,8 +43,9 @@ MindFlow 是一个**私有化 AI 知识库与笔记助手**，基于 Spring Boot
 |----------|--------------|---------------|------|
 | 用户认证 | `security/`, `controller/AuthController` | `AuthController`, `JwtTokenProvider`, `UserServiceImpl` | 注册/登录，JWT 签发与校验 |
 | 笔记本 | `domain/Notebook`, `controller/NotebookController` | `NotebookController`, `NotebookServiceImpl` | 笔记的分组目录 |
-| 笔记 | `domain/Note`, `controller/NoteController` | `NoteController`, `NoteServiceImpl` | Markdown 笔记内容，支持标签、归档 |
-| 向量化 | `service/EmbeddingServiceImpl` | `EmbeddingServiceImpl`, `TextSplitter` | 笔记创建/更新后异步分块并生成向量 |
+| 笔记 | `domain/Note`, `controller/NoteController` | `NoteController`, `NoteServiceImpl` | Markdown 笔记内容，支持标签、归档、图片 |
+| 多模态图片 | `domain/Image`, `controller/ImageController`, `service/EmbeddingServiceImpl` | `ImageController`, `ImageServiceImpl`, `VisionService`, `EmbeddingServiceImpl` | 图片上传/删除、VL 模型 (Qwen3-VL-8B-Instruct) 生成描述并持久化、图片描述并入向量化 |
+| 向量化 | `service/EmbeddingServiceImpl` | `EmbeddingServiceImpl`, `TextSplitter` | 笔记创建/更新后异步分块并生成向量（含图片描述拼接），嵌入前先清旧向量 |
 | 语义搜索 | `service/VectorStoreService` | `VectorStoreService`, `AIController.search()` | 基于 pgvector 的相似度搜索 |
 | AI 问答 | `service/AIChatService` | `AIChatService`, `AIController.chat()` | 意图路由 + RAG 检索 + LLM 回答 |
 | AI 写作 | `service/AIWriteService` | `AIWriteService`, `AIController.write()` | 续写、润色、摘要 |
@@ -66,7 +67,7 @@ MindFlow 是一个**私有化 AI 知识库与笔记助手**，基于 Spring Boot
 5. **Service 层检查数据归属**：所有跨用户操作必须验证 `resource.userId.equals(currentUserId)`，抛出 `RuntimeException("Unauthorized")`
 6. **所有 JSON 字段使用 `@JdbcTypeCode(SqlTypes.JSON)`**：对应 MySQL 的 `json` 列类型
 7. **AI Prompt 必须构造为 SystemMessage + UserMessage**：使用 `spring-ai` 的 `Prompt` API，禁止字符串拼接 prompt
-8. **异步方法必须加 `@Async`**：如 `EmbeddingServiceImpl.embedAndStore()`，且需要在配置类启用 `@EnableAsync`
+8. **异步嵌入方法必须加 `@Async`**：`EmbeddingServiceImpl.embedAndStore()` 标记 `@Async`（需 `@EnableAsync`），内部**同步串行调用** `VisionService.describeImage()`。VL 描述生成后立即 `imageRepository.save()` 持久化，避免重复调用
 9. **LiteFlow 组件必须继承 `NodeComponent`**，加 `@Component("componentName")`，在 `flow.el.xml` 中注册链
 10. **MongoDB 文档的 `@Id` 字段必须手动赋值**，如 `"review_" + sessionId`
 11. **所有 `@Value` 字段必须有默认值兜底**：如 `@Value("${review.max-questions-per-session:20}")`
@@ -101,6 +102,7 @@ MindFlow 是一个**私有化 AI 知识库与笔记助手**，基于 Spring Boot
 | **AI 语义搜索** | 基于 pgvector 的相似度搜索 | `controller/AIController.search()`, `service/VectorStoreService` | `pages/AISearch/` | `.skills/skill-AI语义搜索与RAG问答.md` |
 | **AI 问答** | 意图路由 + RAG + LLM 回答 | `controller/AIController.chat()`, `service/AIChatService` | `pages/AIChat/` | `.skills/skill-AI语义搜索与RAG问答.md` |
 | **AI 写作** | 续写、润色、摘要 | `controller/AIController.write()`, `service/AIWriteService` | `pages/AIWrite/` | `.skills/skill-AI写作助手.md` |
+| **多模态图片** | 图片上传、VL 模型描述生成、图片内容向量化 | `controller/ImageController`, `service/ImageServiceImpl`, `service/VisionService`, `service/EmbeddingServiceImpl` | `components/ImageUpload.tsx`, `pages/Notes/Detail.tsx` | `.skills/skill-多模态图片笔记.md` |
 | **意图路由** | LLM 驱动的意图分类 | `service/IntentRouterService` | （被 AIChat 调用） | `.skills/skill-意图路由.md` |
 | **AI 复习** | 选择题选笔记 → AI 出题 → 答题评分 → 针对性练习 | `controller/ReviewController`, `service/ReviewService`, `flow/*` | `pages/Review/` | `.skills/skill-AI复习与出题.md` |
 | **AI 出题** | 基于笔记生成试卷 | `controller/ExamController`, `service/ExamService`, `flow/*` | `pages/Exam/` | `.skills/skill-AI复习与出题.md` |
@@ -113,6 +115,9 @@ MindFlow 是一个**私有化 AI 知识库与笔记助手**，基于 Spring Boot
 |--------|------|------------------|------|------|
 | POST | `/api/auth/register` | `AuthController.registerUser()` | 无需认证 | 用户注册 |
 | POST | `/api/auth/login` | `AuthController.authenticateUser()` | 无需认证 | 登录获取 JWT |
+| POST | `/api/images/upload` | `ImageController.upload()` | Bearer Token | 上传图片（可选 noteId） |
+| DELETE | `/api/images/{id}` | `ImageController.delete()` | Bearer Token | 删除图片 |
+| GET | `/api/images` | `ImageController.list()` | Bearer Token | 获取图片列表（可选 ?noteId=） |
 | GET | `/api/notes` | `NoteController.getAllNotes()` | Bearer Token | 获取笔记列表（支持 tags 过滤） |
 | POST | `/api/notes` | `NoteController.createNote()` | Bearer Token | 创建笔记（自动异步向量化） |
 | PUT | `/api/notes/{id}` | `NoteController.updateNote()` | Bearer Token | 更新笔记（重新向量化） |
